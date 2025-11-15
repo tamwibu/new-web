@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Đọc truyện tranh online miễn phí">
+    <title>Chi Tiết Truyện - MangaVN</title>
+    <link rel="stylesheet" href="css/main.css">
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="container">
+            <div class="header-content">
+                <a href="index.html" class="logo">
+                    <span>📚</span> MangaVN
+                </a>
+                
+                <nav class="nav">
+                    <a href="index.html">Trang Chủ</a>
+                    <a href="browse.html">Thể Loại</a>
+                    <a href="browse.html?filter=hot">Hot</a>
+                    <a href="browse.html?filter=new">Mới Nhất</a>
+                </nav>
+                
+                <div class="search-container">
+                    <input type="text" class="search-input" id="searchInput" placeholder="Tìm kiếm truyện...">
+                    <button class="search-btn" onclick="searchManga()">🔍</button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Manga Detail Section -->
+    <section class="section">
+        <div class="container">
+            <div class="manga-detail" id="mangaDetail">
+                <!-- Manga details will be loaded here -->
+            </div>
+        </div>
+    </section>
+
+    <!-- Chapter List Section -->
+    <section class="section">
+        <div class="container">
+            <h2 class="section-title">📚 Danh Sách Chương</h2>
+            <div class="chapter-list" id="chapterList">
+                <!-- Chapter list will be loaded here -->
+            </div>
+        </div>
+    </section>
+
+    <!-- Related Manga Section -->
+    <section class="section">
+        <div class="container">
+            <h2 class="section-title">📖 Truyện Liên Quan</h2>
+            <div class="manga-grid" id="relatedManga">
+                <!-- Related manga will be loaded here -->
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-section">
+                    <h3>Về Chúng Tôi</h3>
+                    <ul>
+                        <li><a href="#">Giới Thiệu</a></li>
+                        <li><a href="#">Liên Hệ</a></li>
+                        <li><a href="#">Điều Khoản</a></li>
+                    </ul>
+                </div>
+                <div class="footer-section">
+                    <h3>Thể Loại</h3>
+                    <ul>
+                        <li><a href="browse.html?genre=action">Hành Động</a></li>
+                        <li><a href="browse.html?genre=romance">Lãng Mạn</a></li>
+                        <li><a href="browse.html?genre=comedy">Hài Hước</a></li>
+                    </ul>
+                </div>
+                <div class="footer-section">
+                    <h3>Hỗ Trợ</h3>
+                    <ul>
+                        <li><a href="#">Hướng Dẫn</a></li>
+                        <li><a href="#">FAQ</a></li>
+                        <li><a href="#">Báo Lỗi</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>&copy; 2024 MangaVN. All rights reserved. Made with ❤️</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="js/main.js"></script>
+    <script>
+        // Get manga ID from URL
+        const urlParams = new URLSearchParams(window.location.search);
+        const mangaId = urlParams.get('id');
+
+        document.addEventListener('DOMContentLoaded', function() {
+            if (mangaId) {
+                loadMangaDetail(mangaId);
+                loadChapterList(mangaId);
+                loadRelatedManga(mangaId);
+            } else {
+                window.location.href = 'index.html';
+            }
+        });
+
+        function loadMangaDetail(id) {
+            const manga = getMangaById(id);
+            if (!manga) {
+                window.location.href = 'index.html';
+                return;
+            }
+
+            document.title = `${manga.title} - MangaVN`;
+            
+            const detailHTML = `
+                <div>
+                    <img src="${manga.cover}" alt="${manga.title}" class="manga-detail-cover" onerror="this.src='images/placeholder.jpg'">
+                </div>
+                <div class="manga-detail-info">
+                    <h1>${manga.title}</h1>
+                    
+                    <div class="manga-genres">
+                        ${manga.genres.map(g => `<span class="genre-tag">${g}</span>`).join('')}
+                    </div>
+                    
+                    <div class="manga-stats">
+                        <div class="stat-item">
+                            <span class="stat-label">Trạng Thái</span>
+                            <span class="stat-value">${manga.status}</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">Lượt Xem</span>
+                            <span class="stat-value">${manga.views}</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">Đánh Giá</span>
+                            <span class="stat-value">⭐ ${manga.rating}/10</span>
+                        </div>
+                    </div>
+                    
+                    <div class="manga-description">
+                        <h3>Nội Dung</h3>
+                        <p>${manga.description}</p>
+                    </div>
+                    
+                    <div class="mt-2">
+                        <button class="btn" onclick="readFirstChapter('${manga.id}')">
+                            📖 Đọc Từ Đầu
+                        </button>
+                        <button class="btn" onclick="readLatestChapter('${manga.id}')">
+                            ⚡ Đọc Mới Nhất
+                        </button>
+                    </div>
+                </div>
+            `;
+            
+            document.getElementById('mangaDetail').innerHTML = detailHTML;
+        }
+
+        function loadChapterList(id) {
+            const manga = getMangaById(id);
+            if (!manga) return;
+
+            const chapters = manga.chapters || [];
+            const chapterHTML = chapters.map(chapter => `
+                <div class="chapter-item" onclick="readChapter('${id}', ${chapter.number})">
+                    <span class="chapter-name">Chapter ${chapter.number}: ${chapter.title}</span>
+                    <span class="chapter-date">${chapter.date}</span>
+                </div>
+            `).join('');
+
+            document.getElementById('chapterList').innerHTML = chapterHTML || '<p class="text-center">Chưa có chapter nào</p>';
+        }
+
+        function loadRelatedManga(id) {
+            const container = document.getElementById('relatedManga');
+            const manga = getMangaData().slice(0, 6);
+            container.innerHTML = manga.map(m => createMangaCard(m)).join('');
+        }
+
+        function createMangaCard(manga) {
+            return `
+                <div class="manga-card" onclick="goToManga('${manga.id}')">
+                    <img src="${manga.cover}" alt="${manga.title}" class="manga-cover" onerror="this.src='images/placeholder.jpg'">
+                    <div class="manga-info">
+                        <div class="manga-title">${manga.title}</div>
+                        <div class="manga-meta">
+                            <span class="manga-chapter">Chapter ${manga.latestChapter}</span>
+                            <span class="manga-views">👁️ ${manga.views}</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function readFirstChapter(mangaId) {
+            window.location.href = `reader.html?id=${mangaId}&chapter=1`;
+        }
+
+        function readLatestChapter(mangaId) {
+            const manga = getMangaById(mangaId);
+            if (manga) {
+                window.location.href = `reader.html?id=${mangaId}&chapter=${manga.latestChapter}`;
+            }
+        }
+
+        function readChapter(mangaId, chapterNum) {
+            window.location.href = `reader.html?id=${mangaId}&chapter=${chapterNum}`;
+        }
+
+        function goToManga(id) {
+            window.location.href = `manga.html?id=${id}`;
+        }
+
+        function searchManga() {
+            const query = document.getElementById('searchInput').value;
+            if (query.trim()) {
+                window.location.href = `browse.html?search=${encodeURIComponent(query)}`;
+            }
+        }
+
+        document.getElementById('searchInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                searchManga();
+            }
+        });
+    </script>
+</body>
+</html>

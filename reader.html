@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Đọc truyện tranh online">
+    <title>Đọc Truyện - MangaVN</title>
+    <link rel="stylesheet" href="css/main.css">
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="container">
+            <div class="header-content">
+                <a href="index.html" class="logo">
+                    <span>📚</span> MangaVN
+                </a>
+                
+                <nav class="nav">
+                    <a href="index.html">Trang Chủ</a>
+                    <a href="#" onclick="backToManga()">Thông Tin Truyện</a>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <!-- Reader Container -->
+    <div class="reader-container">
+        <!-- Reader Controls -->
+        <div class="reader-controls">
+            <div>
+                <h2 id="mangaTitle" style="color: var(--primary-color); margin: 0;">Loading...</h2>
+                <p id="chapterTitle" style="color: var(--text-secondary); margin: 0.5rem 0 0 0;">Chapter 1</p>
+            </div>
+            
+            <select class="chapter-selector" id="chapterSelector" onchange="changeChapter()">
+                <!-- Chapters will be loaded here -->
+            </select>
+            
+            <div class="nav-buttons">
+                <button class="btn" id="prevBtn" onclick="previousChapter()">⬅️ Trước</button>
+                <button class="btn" id="nextBtn" onclick="nextChapter()">Sau ➡️</button>
+            </div>
+        </div>
+
+        <!-- Reader Images -->
+        <div class="reader-images" id="readerImages">
+            <!-- Chapter images will be loaded here -->
+        </div>
+
+        <!-- Bottom Navigation -->
+        <div class="reader-controls mt-2">
+            <button class="btn" id="prevBtnBottom" onclick="previousChapter()">⬅️ Chapter Trước</button>
+            <button class="btn" onclick="backToManga()">📖 Thông Tin Truyện</button>
+            <button class="btn" id="nextBtnBottom" onclick="nextChapter()">Chapter Sau ➡️</button>
+        </div>
+
+        <!-- Comments Section -->
+        <div class="section mt-2">
+            <h3 class="section-title">💬 Bình Luận</h3>
+            <div style="background-color: var(--card-bg); padding: 2rem; border-radius: 10px; text-align: center;">
+                <p style="color: var(--text-secondary);">Tính năng bình luận đang được phát triển...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-bottom">
+                <p>&copy; 2024 MangaVN. All rights reserved. Made with ❤️</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="js/main.js"></script>
+    <script>
+        // Get parameters from URL
+        const urlParams = new URLSearchParams(window.location.search);
+        const mangaId = urlParams.get('id');
+        const chapterNum = parseInt(urlParams.get('chapter')) || 1;
+
+        let currentManga = null;
+        let currentChapter = chapterNum;
+
+        document.addEventListener('DOMContentLoaded', function() {
+            if (mangaId) {
+                loadReader(mangaId, chapterNum);
+            } else {
+                window.location.href = 'index.html';
+            }
+
+            // Add keyboard navigation
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'ArrowLeft') {
+                    previousChapter();
+                } else if (e.key === 'ArrowRight') {
+                    nextChapter();
+                }
+            });
+        });
+
+        function loadReader(id, chapter) {
+            currentManga = getMangaById(id);
+            if (!currentManga) {
+                window.location.href = 'index.html';
+                return;
+            }
+
+            currentChapter = chapter;
+            
+            // Update title
+            document.title = `${currentManga.title} - Chapter ${chapter} - MangaVN`;
+            document.getElementById('mangaTitle').textContent = currentManga.title;
+            document.getElementById('chapterTitle').textContent = `Chapter ${chapter}`;
+
+            // Load chapter selector
+            loadChapterSelector();
+
+            // Load chapter images
+            loadChapterImages(id, chapter);
+
+            // Update navigation buttons
+            updateNavigationButtons();
+
+            // Save reading history
+            saveReadingHistory(id, chapter);
+
+            // Scroll to top
+            window.scrollTo(0, 0);
+        }
+
+        function loadChapterSelector() {
+            const selector = document.getElementById('chapterSelector');
+            const chapters = currentManga.chapters || [];
+            
+            selector.innerHTML = chapters.map(ch => `
+                <option value="${ch.number}" ${ch.number === currentChapter ? 'selected' : ''}>
+                    Chapter ${ch.number}: ${ch.title}
+                </option>
+            `).join('');
+        }
+
+        function loadChapterImages(id, chapter) {
+            const container = document.getElementById('readerImages');
+            
+            // Get chapter data
+            const chapterData = getChapterData(id, chapter);
+            
+            if (!chapterData || !chapterData.images || chapterData.images.length === 0) {
+                container.innerHTML = `
+                    <div style="text-align: center; padding: 3rem; background-color: var(--card-bg); border-radius: 10px;">
+                        <h3 style="color: var(--primary-color);">Chapter chưa có nội dung</h3>
+                        <p style="color: var(--text-secondary);">Vui lòng quay lại sau hoặc chọn chapter khác</p>
+                    </div>
+                `;
+                return;
+            }
+
+            // Display images
+            container.innerHTML = chapterData.images.map((img, index) => `
+                <img src="${img}" 
+                     alt="Page ${index + 1}" 
+                     class="reader-image" 
+                     loading="lazy"
+                     onerror="this.src='images/placeholder.jpg'">
+            `).join('');
+        }
+
+        function changeChapter() {
+            const selector = document.getElementById('chapterSelector');
+            const newChapter = parseInt(selector.value);
+            if (newChapter !== currentChapter) {
+                window.location.href = `reader.html?id=${mangaId}&chapter=${newChapter}`;
+            }
+        }
+
+        function previousChapter() {
+            if (currentChapter > 1) {
+                window.location.href = `reader.html?id=${mangaId}&chapter=${currentChapter - 1}`;
+            }
+        }
+
+        function nextChapter() {
+            const maxChapter = currentManga.latestChapter || currentManga.chapters.length;
+            if (currentChapter < maxChapter) {
+                window.location.href = `reader.html?id=${mangaId}&chapter=${currentChapter + 1}`;
+            }
+        }
+
+        function updateNavigationButtons() {
+            const maxChapter = currentManga.latestChapter || currentManga.chapters.length;
+            
+            // Previous buttons
+            const prevBtns = [document.getElementById('prevBtn'), document.getElementById('prevBtnBottom')];
+            prevBtns.forEach(btn => {
+                if (btn) {
+                    btn.disabled = currentChapter <= 1;
+                }
+            });
+
+            // Next buttons
+            const nextBtns = [document.getElementById('nextBtn'), document.getElementById('nextBtnBottom')];
+            nextBtns.forEach(btn => {
+                if (btn) {
+                    btn.disabled = currentChapter >= maxChapter;
+                }
+            });
+        }
+
+        function backToManga() {
+            window.location.href = `manga.html?id=${mangaId}`;
+        }
+
+        function saveReadingHistory(id, chapter) {
+            try {
+                let history = JSON.parse(localStorage.getItem('readingHistory') || '{}');
+                history[id] = {
+                    chapter: chapter,
+                    timestamp: new Date().toISOString(),
+                    title: currentManga.title
+                };
+                localStorage.setItem('readingHistory', JSON.stringify(history));
+            } catch (e) {
+                console.error('Error saving reading history:', e);
+            }
+        }
+
+        function getChapterData(mangaId, chapterNum) {
+            // This function returns chapter image data
+            // In a real application, this would fetch from a server or database
+            const manga = getMangaById(mangaId);
+            if (!manga || !manga.chapters) return null;
+
+            const chapter = manga.chapters.find(ch => ch.number === chapterNum);
+            if (!chapter) return null;
+
+            // Generate sample images for demonstration
+            // Replace with actual image paths from your images folder
+            return {
+                number: chapterNum,
+                title: chapter.title,
+                images: chapter.images || generateSampleImages(mangaId, chapterNum)
+            };
+        }
+
+        function generateSampleImages(mangaId, chapterNum) {
+            // Generate sample image paths
+            // Replace these with your actual image folder structure
+            const imageCount = 20; // Number of pages per chapter
+            const images = [];
+            
+            for (let i = 1; i <= imageCount; i++) {
+                // Example path: images/chapters/manga1/chapter1/page1.jpg
+                images.push(`images/chapters/${mangaId}/chapter${chapterNum}/page${i}.jpg`);
+            }
+            
+            return images;
+        }
+    </script>
+</body>
+</html>
